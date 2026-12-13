@@ -1,0 +1,13 @@
+// AtoA 시연 데모 · Cloudflare Workers 설정 · 261129 v2.7 (v2.6과 같음)
+// 빌드(npm run build)한 dist/ 를 정적 파일로, /api/* 는 worker/index.js 가 처리
+{
+  "name": "atoa-demo",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "atoa-demo-app",
+  "private": true,
+  "version": "2.7.0",
+  "description": "AtoA 시연 데모 · 2026-11-29 v2.7 (디자인 기준 판 + 강릉 · BYC 실제 데이터 + 정산 + 교통 + 커뮤니티 + API 연결(카카오 · 기상청 · 천문연) + 여행지 추천 + PWA)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "map": "python3 ops/map/build_map.py",
+    "api": "node server/dev.js",
+    "apitest": "node server/dev.js test",
+    "start": "npm run build && node server/dev.js",
+    "deploy": "npm run build && npx wrangler deploy"
+  },
+  "dependencies": {
+    "maplibre-gl": "^5.24.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

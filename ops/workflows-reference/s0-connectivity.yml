@@ -1,0 +1,42 @@
+# AtoA 시연 데모 · S0 접속 확인 · 261122 v0.1
+# TourAPI 키가 동작하는지, 수집에 쓸 호스트가 GitHub Actions에서 열리는지 확인한다.
+# 놓는 자리: 이 파일은 .github/workflows/s0-connectivity.yml 에 있어야 실행된다.
+#   작성 도구가 그 자리에 쓸 수 없어서 ops/workflows/ 에 두었다. 올릴 때 그 자리로 복사한다.
+# 시작하는 법: Actions 탭에서 직접 실행하거나, ops/run-s0.txt를 고쳐 main에 올린다.
+name: S0 접속 확인
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ops/run-s0.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s0-connectivity
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: API와 호스트 접속 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 외부 액션을 쓰지 않고 git으로 직접 받는다 (액션 버전 변경의 영향을 받지 않게).
+      - name: 저장소 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic ${auth}" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+
+      - name: 접속 확인 실행
+        env:
+          TOUR_API_KEY: ${{ secrets.TOUR_API_KEY }}
+        run: node scripts/s0-check.mjs

@@ -1,0 +1,143 @@
+/* AtoA 시연 데모 · 앱에서 더하는 CSS · 261125 v1.0 (v0.2: 홈 아래 탭 · 날짜조율 다이얼, v0.4: 안 읽은 수 배지, v1.0: 추천안 카드 줄 위 여백)
+   시안(canvas.css)은 고정 크기 판 하나를 그린 것이라, 실제 기기에서 필요한 것만 더한다:
+   화면 높이에 맞추기, 넘치면 스크롤, 지도 마커, 눌렀을 때 반응, 시트 · 토스트 */
+:root{--app-u:1}
+html,body,#root{height:100%;margin:0;background:#E9EDF1;overscroll-behavior:none}
+body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+.stage{height:100%;display:flex;justify-content:center;position:relative}
+.ph{--u:var(--app-u)!important;width:calc(var(--u)*390px)!important;height:100%!important;max-width:100%;box-shadow:0 0 0 1px #DDE3E8}
+/* 12/01: 태블릿 · 노트북은 태블릿 비율 틀 (세로 태블릿은 폭 꽉 채움, 노트북은 높이에 맞춘 800:1232 틀) — main.tsx fitUnit */
+html.tabfill .ph{width:var(--app-w,100%)!important;box-shadow:0 0 0 1px #DDE3E8}
+.ph>.body,.ph>main.body{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.ph>.body::-webkit-scrollbar{display:none}
+.hsc{overflow-x:auto!important;scrollbar-width:none;flex:none}
+.hsc::-webkit-scrollbar{display:none}
+.chat-main>:first-child{margin-top:auto}
+.chat-main.top>:first-child{margin-top:0} /* v2.7 수정본(15:43 zip): 여행지 선택 방은 대화를 위에서부터 */
+button:disabled{opacity:.5;cursor:default}
+textarea:focus,input:focus{outline:2px solid #1470B8;outline-offset:0}
+.inbar input:focus{outline:none}
+button,a,.lr,.tc{touch-action:manipulation}
+.btn:active,.chip:active,.tc:active .circ,.mb:active,.lr:active,.opt:active{filter:brightness(.94)}
+.ib:active,.hb:active{background:rgba(14,28,43,.06)}
+a{cursor:pointer}
+
+/* 지도 */
+.map .mlbox{position:absolute;inset:0}
+.map .maplibregl-canvas{outline:none}
+.mk{will-change:transform}
+.mk .pin{position:relative;transform:none;left:auto;top:auto}
+.maplab{display:block;font-family:'Wanted Sans',sans-serif;font-weight:600;font-size:calc(var(--u)*12px);line-height:1;letter-spacing:.06em;color:#7C8996;white-space:nowrap;pointer-events:none;text-shadow:0 0 2px #EDF1EC,0 0 2px #EDF1EC,0 0 3px #EDF1EC}
+.maplab.st{font-weight:500;letter-spacing:0;color:#6B7785}
+.mk:has(.maplab){pointer-events:none}
+.mapfail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+
+/* 시트 · 토스트 · 팝업 */
+.sheet{max-height:86%;overflow-y:auto}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--app-u)*96px);z-index:50;background:#0E1C2B;color:#fff;border-radius:999px;padding:calc(var(--app-u)*10px) calc(var(--app-u)*16px);font-size:calc(var(--app-u)*14px);line-height:calc(var(--app-u)*20px);font-family:'Wanted Sans',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;white-space:nowrap;box-shadow:0 6px 20px rgba(14,28,43,.25);animation:tin .2s ease-out}
+@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.fadein{animation:fin .25s ease-out}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+.slidein{animation:sin .25s ease-out}
+@keyframes sin{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.drawer{animation:din .22s ease-out}
+@keyframes din{from{transform:translateX(30%);opacity:.5}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.toast,.fadein,.slidein,.drawer{animation:none}}
+
+/* 15-2 카드 넘기기 */
+/* v1.0: 가로 스크롤 상자는 위아래도 잘라서, 고른 카드의 파란 테두리 · 그림자가 보이게 위에 12u 여백 (앱 댓글 11/25 15:29) */
+.cards{display:flex;gap:calc(var(--u)*10px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:calc(var(--u)*12px) calc(var(--u)*16px) calc(var(--u)*44px);scroll-padding:0 calc(var(--u)*16px)}
+.cards::-webkit-scrollbar{display:none}
+.cards>*{scroll-snap-align:start}
+
+/* 19 끌어서 순서 바꾸기 */
+.er.drag{background:#fff;box-shadow:0 10px 28px rgba(14,28,43,.22);border-radius:16px;position:relative;z-index:5}
+.hd{touch-action:none}
+.cb.on{background:#1470B8;box-shadow:none;color:#fff;display:flex;align-items:center;justify-content:center}
+
+/* 가로로 돌렸을 때 (C4 결정 전 임시) */
+.rot{display:none}
+@media (orientation: landscape) and (max-height: 520px){.rot{display:flex;position:fixed;inset:0;z-index:100;background:#0E1C2B;color:#fff;align-items:center;justify-content:center;font:600 16px 'Wanted Sans',sans-serif}}
+
+/* v0.2 세로로 쌓는 단추는 늘어나지 않게 (.btn의 flex:1은 가로 줄 기준) */
+.sheet>.btn,.sheet .col>.btn,.foot.vc>.btn{flex:none}
+.foot.vc{flex-direction:column}
+
+/* v0.2 홈 아래 탭 */
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;box-shadow:0 -1px 0 #E6EAEE;padding:calc(var(--u)*6px) calc(var(--u)*4px) calc(var(--u)*18px)}
+.tabbar button{position:relative;border:0;background:none;padding:calc(var(--u)*4px) 0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2px);color:#7C8996;font:inherit;font-size:calc(var(--u)*11px);line-height:calc(var(--u)*15px);font-weight:500}
+.tabbar button.on{color:#1470B8;font-weight:700}
+
+/* v0.2 날짜조율 몇 박 다이얼 (위아래로 굴려 고르기) */
+.dial{position:relative;height:calc(var(--u)*200px);border-radius:calc(var(--u)*16px);background:#F4F5F7;overflow:hidden}
+.dial .win{position:absolute;left:calc(var(--u)*12px);right:calc(var(--u)*12px);top:50%;height:calc(var(--u)*44px);margin-top:calc(var(--u)*-22px);border-radius:calc(var(--u)*12px);background:#fff;box-shadow:0 1px 3px rgba(14,28,43,.12);pointer-events:none}
+.dial .lst{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:calc(var(--u)*78px) 0;box-sizing:border-box}
+.dial .lst::-webkit-scrollbar{display:none}
+.dial .it{height:calc(var(--u)*44px);display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:calc(var(--u)*17px);color:#8A96A3;border:0;background:none;width:100%;font-family:inherit}
+.dial .it.on{color:#0E1C2B;font-weight:700;font-size:calc(var(--u)*19px)}
+.dial::before,.dial::after{content:"";position:absolute;left:0;right:0;height:calc(var(--u)*60px);z-index:1;pointer-events:none}
+.dial::before{top:0;background:linear-gradient(#F4F5F7,rgba(244,245,247,0))}
+.dial::after{bottom:0;background:linear-gradient(rgba(244,245,247,0),#F4F5F7)}
+.bar .sub{display:block;font-size:calc(var(--u)*12px);line-height:calc(var(--u)*16px);font-weight:500;color:#4F5E6F}
+
+/* v0.4 안 읽은 수 배지 (시안 v4.1 .nbg) */
+.nbg{min-width:calc(var(--u)*20px);height:calc(var(--u)*20px);padding:0 calc(var(--u)*6px);border-radius:99px;background:#C2352B;color:#fff;font-size:calc(var(--u)*11px);line-height:calc(var(--u)*20px);font-weight:700;text-align:center;flex:none}
+.tabbar .nbg{position:absolute;top:0;left:calc(50% + var(--u)*4px);min-width:calc(var(--u)*18px);height:calc(var(--u)*18px);padding:0 calc(var(--u)*5px);font-size:calc(var(--u)*10px);line-height:calc(var(--u)*18px);box-shadow:0 0 0 calc(var(--u)*2px) #fff}
+
+/* v2.2 (261129): 정산 화면에 쓰는 v1.2 스타일을 그대로 옮김 (친구 · 프로필 것도 함께 들어 있음) */
+/* v1.2 (261127) 친구 · 친구 프로필 · 정산 — 참고 「AtoA UI · Apple HIG 적용안」: 큰 제목, 인셋 그룹, 알약 단추, 모달 시트.
+   색 · 글자 · 그림자는 기존 시안 값을 그대로 씀 */
+.lt{font-size:calc(var(--u)*32px);line-height:calc(var(--u)*40px);font-weight:800;letter-spacing:-.4px}
+.cbtn{width:calc(var(--u)*44px);height:calc(var(--u)*44px);border-radius:999px;border:0;background:#fff;box-shadow:0 1px 2px rgba(14,28,43,.08),0 4px 14px rgba(14,28,43,.08);display:flex;align-items:center;justify-content:center;color:#0E1C2B;flex:none;padding:0}
+.cpill{height:calc(var(--u)*44px);border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(14,28,43,.08),0 4px 14px rgba(14,28,43,.08);display:flex;align-items:center;flex:none;padding:0 calc(var(--u)*4px)}
+.cpill button{width:calc(var(--u)*40px);height:calc(var(--u)*44px);border:0;background:none;display:flex;align-items:center;justify-content:center;color:#0E1C2B;padding:0}
+.cbtn:active,.cpill button:active,.pill:active,.gr:active,.crs:active{filter:brightness(.94)}
+.grp{background:#fff;border-radius:calc(var(--u)*22px);overflow:hidden;flex:none;display:flex;flex-direction:column}
+.gr{display:flex;align-items:center;gap:calc(var(--u)*12px);width:100%;min-height:calc(var(--u)*56px);padding:calc(var(--u)*9px) calc(var(--u)*16px);border:0;background:#fff;text-align:left;font:inherit;color:#0E1C2B;position:relative}
+.gr+.gr::before{content:"";position:absolute;left:var(--inset,calc(var(--u)*16px));right:0;top:0;height:1px;background:#E9EDF1}
+.gr.ia{--inset:calc(var(--u)*64px)}
+.gh{font-size:calc(var(--u)*13px);line-height:calc(var(--u)*18px);font-weight:600;color:#4F5E6F;padding:calc(var(--u)*6px) calc(var(--u)*12px) 0;flex:none}
+.pill{height:calc(var(--u)*36px);padding:0 calc(var(--u)*14px);border-radius:999px;border:0;font:inherit;font-weight:600;font-size:calc(var(--u)*14px);line-height:calc(var(--u)*20px);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*5px);white-space:nowrap;flex:none}
+.pill.p{background:#1470B8;color:#fff}.pill.g{background:#E9EDF1;color:#0E1C2B}.pill.s{background:#E1EEF8;color:#0F5E9C}.pill.w{background:#fff;color:#0E1C2B;box-shadow:0 1px 2px rgba(14,28,43,.08),0 4px 14px rgba(14,28,43,.08)}
+.pill.l{height:calc(var(--u)*44px);padding:0 calc(var(--u)*20px);font-size:calc(var(--u)*16px)}
+.pav{border-radius:999px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;background-size:cover}
+.ok{width:calc(var(--u)*22px);height:calc(var(--u)*22px);border-radius:99px;background:#0B6B45;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.segx{display:flex;background:#E6EAEE;border-radius:999px;padding:calc(var(--u)*3px);gap:calc(var(--u)*2px);overflow-x:auto;scrollbar-width:none;min-width:0}
+.segx::-webkit-scrollbar{display:none}
+.segx button{flex:1 0 auto;height:calc(var(--u)*36px);border:0;border-radius:999px;background:transparent;font:inherit;font-size:calc(var(--u)*13px);font-weight:600;color:#4F5E6F;padding:0 calc(var(--u)*14px);white-space:nowrap}
+.segx button.on{background:#fff;color:#0E1C2B;box-shadow:0 1px 3px rgba(14,28,43,.14)}
+.crs{width:calc(var(--u)*172px);flex:none;border:0;padding:0;background:#fff;border-radius:calc(var(--u)*20px);overflow:hidden;display:flex;flex-direction:column;text-align:left;font:inherit;color:#0E1C2B}
+.crs .top{height:calc(var(--u)*64px);display:flex;align-items:flex-end;padding:0 calc(var(--u)*12px) calc(var(--u)*8px)}
+.crs .bd{padding:calc(var(--u)*10px) calc(var(--u)*12px) calc(var(--u)*12px);display:flex;flex-direction:column;gap:calc(var(--u)*2px)}
+.modal{position:absolute;left:0;right:0;top:calc(var(--u)*36px);bottom:0;background:#F4F5F7;border-radius:calc(var(--u)*26px) calc(var(--u)*26px) 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.modal>.body{overflow-y:auto;scrollbar-width:none}
+.modal>.body::-webkit-scrollbar{display:none}
+.under{position:absolute;left:calc(var(--u)*14px);right:calc(var(--u)*14px);top:calc(var(--u)*22px);height:calc(var(--u)*40px);border-radius:calc(var(--u)*22px) calc(var(--u)*22px) 0 0;background:#3A4756}
+.big{font-size:calc(var(--u)*27px);line-height:calc(var(--u)*34px);font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.fld{height:calc(var(--u)*52px);border-radius:calc(var(--u)*14px);border:0;background:#F1F3F5;padding:0 calc(var(--u)*14px);font-size:calc(var(--u)*16px);color:#0E1C2B;width:100%;box-sizing:border-box}
+.fld.amt{font-size:calc(var(--u)*24px);font-weight:800;text-align:right;height:calc(var(--u)*60px);font-variant-numeric:tabular-nums}
+.tog{height:calc(var(--u)*40px);padding:0 calc(var(--u)*14px) 0 calc(var(--u)*6px);border-radius:999px;border:0;background:#F1F3F5;color:#4F5E6F;font:inherit;font-size:calc(var(--u)*14px);font-weight:600;display:inline-flex;align-items:center;gap:calc(var(--u)*8px);flex:none}
+.tog.on{background:#E1EEF8;color:#0F5E9C;box-shadow:inset 0 0 0 calc(var(--u)*1.5px) #1470B8}
+.dmain>:first-child{margin-top:auto}
+.pop2{animation:pop2 .28s ease-out}
+@keyframes pop2{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.pop2{animation:none}}
+
+/* v2.3 (261129): 여행방 정산 — 영수증 읽는 중 표시 */
+.spin{width:calc(var(--u)*16px);height:calc(var(--u)*16px);border-radius:50%;border:calc(var(--u)*2.5px) solid #D6E4F0;border-top-color:#1470B8;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation-duration:2.4s}}
+
+/* v2.3 (261129): 선택안 가중치 슬라이더 — 볼륨 조절처럼 (채운 부분 파랑, 흰 둥근 손잡이) */
+input.vol{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:calc(var(--u)*28px);background:transparent;margin:0;cursor:pointer}
+input.vol::-webkit-slider-runnable-track{height:calc(var(--u)*6px);border-radius:99px;background:linear-gradient(90deg,#1470B8 var(--p,50%),#E1E6EB var(--p,50%))}
+input.vol::-moz-range-track{height:calc(var(--u)*6px);border-radius:99px;background:linear-gradient(90deg,#1470B8 var(--p,50%),#E1E6EB var(--p,50%))}
+input.vol::-webkit-slider-thumb{-webkit-appearance:none;width:calc(var(--u)*28px);height:calc(var(--u)*28px);border-radius:50%;background:#fff;margin-top:calc(var(--u)*-11px);box-shadow:0 1px 2px rgba(14,28,43,.2),0 3px 10px rgba(14,28,43,.18)}
+input.vol::-moz-range-thumb{width:calc(var(--u)*28px);height:calc(var(--u)*28px);border:0;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(14,28,43,.2),0 3px 10px rgba(14,28,43,.18)}
+input.vol:focus-visible{outline:2px solid #1470B8;outline-offset:4px;border-radius:99px}
+
+/* 11/30 대표: 가로로 넘기는 칩 줄이 칩 그림자 아래를 잘라서 — 위아래 여백을 두고 같은 만큼 바깥 여백을 당김 (줄 간격은 그대로) */
+.hsc.chipx{padding:calc(var(--u)*4px) calc(var(--u)*2px) calc(var(--u)*9px);margin:calc(var(--u)*-4px) calc(var(--u)*-2px) calc(var(--u)*-9px)}
+
+/* 12/01: 추가 요약 줄 (맛집 · 액티비티 · 여행지) */
+.sumbar{position:absolute;left:calc(var(--u)*12px);right:calc(var(--u)*12px);bottom:calc(var(--u)*14px);z-index:14;display:flex;align-items:center;gap:calc(var(--u)*10px);padding:calc(var(--u)*10px) calc(var(--u)*10px) calc(var(--u)*10px) calc(var(--u)*12px);background:#FFFFFF;border-radius:calc(var(--u)*20px);box-shadow:0 8px 28px rgba(14,28,43,.18),0 0 0 1px rgba(14,28,43,.05)}
